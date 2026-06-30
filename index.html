@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pitch Research — TVBS 科技公司進攻策略工具</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F8F7F4;
+    --surface: #FFFFFF;
+    --border: #E2E0DA;
+    --border-strong: #C8C5BC;
+    --text-primary: #1A1916;
+    --text-secondary: #6B6860;
+    --text-tertiary: #9E9B95;
+    --accent-light: #F0EEE8;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang TC', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-logo {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+
+  .sidebar-logo span { color: var(--text-primary); }
+
+  .sidebar h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 1.25rem;
+  }
+
+  .field { margin-bottom: 1rem; }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.15s;
+    line-height: 1.5;
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--border-strong);
+    background: var(--surface);
+  }
+
+  .field textarea { min-height: 80px; resize: vertical; }
+
+  .run-btn {
+    width: 100%;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--surface);
+    background: var(--text-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 1.5rem;
+    transition: opacity 0.15s;
+  }
+
+  .run-btn:hover { opacity: 0.82; }
+  .run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    line-height: 1.7;
+  }
+
+  .main { padding: 2.5rem 3rem; }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+  }
+
+  .empty-icon {
+    width: 52px; height: 52px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.25rem;
+    color: var(--text-tertiary);
+  }
+
+  .empty-state h2 {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    max-width: 260px;
+  }
+
+  .loading-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+  }
+
+  .loading-state.on { display: flex; }
+
+  .dots { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border-strong);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
+  .loading-name {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .loading-msg { font-size: 13px; color: var(--text-secondary); }
+
+  .result-state { display: none; }
+  .result-state.on { display: block; }
+
+  .result-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-name {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .result-code {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  .result-ts { font-size: 12px; color: var(--text-tertiary); }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+
+  .tab-btn {
+    padding: 8px 0;
+    margin-right: 1.75rem;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--text-tertiary);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    margin-bottom: -1px;
+    transition: color 0.15s;
+  }
+
+  .tab-btn:hover { color: var(--text-secondary); }
+  .tab-btn.active { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+  }
+
+  .card-body {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.8;
+    white-space: pre-wrap;
+  }
+
+  .vision-block {
+    font-size: 15px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    margin-bottom: 2rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--accent-light);
+    border-radius: 10px;
+    font-style: italic;
+  }
+
+  .directions { margin-bottom: 2rem; }
+
+  .dir-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .dir-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+  }
+
+  .dir-header:hover { background: var(--bg); }
+
+  .dir-num {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    min-width: 24px;
+  }
+
+  .dir-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+  }
+
+  .dir-arrow {
+    font-size: 14px;
+    color: var(--text-tertiary);
+    transition: transform 0.2s;
+    line-height: 1;
+  }
+
+  .dir-item.open .dir-arrow { transform: rotate(90deg); }
+
+  .dir-body {
+    display: none;
+    padding: 1rem 1.25rem 1.25rem calc(1.25rem + 36px);
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    border-top: 1px solid var(--border);
+  }
+
+  .dir-item.open .dir-body { display: block; }
+
+  .hook-section { margin-top: 1.5rem; }
+
+  .hook-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+  }
+
+  .grade-bar { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+  .grade-badge { font-size: 36px; font-weight: 700; width: 64px; height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .grade-A  { background: #E6F4EC; color: #1B5E36; }
+  .grade-Bp { background: #D6EAF8; color: #1A4480; }
+  .grade-B  { background: #E8F0FC; color: #1A4480; }
+  .grade-Bm { background: #EAF0FB; color: #3A5A8A; }
+  .grade-C  { background: #FDF3E0; color: #7A4F00; }
+  .grade-D  { background: #FCEBEB; color: #501313; }
+  .grade-info { flex: 1; }
+  .grade-label { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .grade-reason { font-size: 14px; color: var(--text-primary); line-height: 1.6; margin-bottom: 6px; }
+  .grade-timing { font-size: 13px; color: var(--text-secondary); }
+  .succession-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .sub-list { font-size: 13px; color: var(--text-primary); line-height: 1.9; white-space: pre-wrap; }
+  .status-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 100px; margin-bottom: 10px; }
+  .pill-done { background: #E6F4EC; color: #1B5E36; }
+  .pill-ongoing { background: #E8F0FC; color: #1A4480; }
+  .pill-pending { background: #FDF3E0; color: #7A4F00; }
+  .pill-unknown { background: #F1EFE8; color: #5F5E5A; }
+  .hook-text {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.65;
+    letter-spacing: -0.02em;
+    padding: 1.25rem 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text-primary);
+    border-radius: 0 10px 10px 0;
+  }
+
+  .err {
+    display: none;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #7F1D1D;
+    margin-top: 12px;
+  }
+
+  .err.on { display: block; }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .main { padding: 1.5rem; }
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo"><span>TVBS</span> Pitch Research</div>
+    <h2>研究對象</h2>
+    <div class="field">
+      <label>公司名稱</label>
+      <input type="text" id="inp-name" placeholder="例：聯發科技" />
+    </div>
+    <div class="field">
+      <label>股票代號</label>
+      <input type="text" id="inp-code" placeholder="例：2454" />
+    </div>
+    <div class="field">
+      <label>補充說明（選填）</label>
+      <textarea id="inp-extra" placeholder="特定切入角度、已知背景、合作目的…"></textarea>
+    </div>
+    <button class="run-btn" id="run-btn" onclick="run()">開始研究</button>
+    <div class="err" id="err-box"></div>
+    <div class="sidebar-footer">
+      基於 TVBS 媒體集團 Pitch Research Skill<br>
+      Strategist 角度 · 正面框架 · 創造影響力
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+      </div>
+      <h2>輸入公司開始研究</h2>
+      <p>填入左側表單，產出媒體研究報告與進攻策略</p>
+    </div>
+
+    <div class="loading-state" id="loading-state">
+      <div class="dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="loading-name" id="loading-name"></div>
+      <div class="loading-msg" id="loading-msg">正在搜集資料...</div>
+    </div>
+
+    <div class="result-state" id="result-state">
+      <div class="result-header">
+        <div>
+          <span class="result-name" id="res-name"></span>
+          <span class="result-code" id="res-code"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="result-ts" id="res-ts"></div>
+          <button onclick="downloadPDF()" style="padding:6px 14px;font-size:12px;font-family:inherit;font-weight:500;color:var(--text-secondary);background:var(--surface);border:1px solid var(--border);border-radius:6px;cursor:pointer;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='var(--surface)'">↓ 下載 PDF</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-label">進攻評估</div>
+        <div class="grade-bar">
+          <div class="grade-badge" id="approach-badge">?</div>
+          <div class="grade-info">
+            <div class="grade-label">建議</div>
+            <div class="grade-reason" id="approach-reason"></div>
+            <div class="grade-timing" id="approach-timing"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('research', this)">媒體研究</button>
+        <button class="tab-btn" onclick="switchTab('strategy', this)">進攻策略</button>
+        <button class="tab-btn" onclick="switchTab('succession', this)">接班與子公司</button>
+      </div>
+
+      <div class="tab-panel active" id="panel-research">
+        <div class="cards-grid">
+          <div class="card">
+            <div class="card-label">媒體曝光紀錄</div>
+            <div class="card-body" id="r-media"></div>
+          </div>
+          <div class="card">
+            <div class="card-label">老闆媒體態度</div>
+            <div class="card-body" id="r-ceo"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-label">品牌語言與核心策略</div>
+          <div class="card-body" id="r-brand"></div>
+        </div>
+        <div class="card">
+          <div class="card-label">公司現況</div>
+          <div class="card-body" id="r-status"></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-strategy">
+        <div class="vision-block" id="s-vision"></div>
+        <div class="directions" id="s-dirs"></div>
+        <div class="hook-section">
+          <div class="hook-label">開啟對話的一句話</div>
+          <div class="hook-text" id="s-hook"></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-succession">
+        <div class="succession-grid">
+          <div class="card">
+            <div class="card-label">接班狀況</div>
+            <div id="s-status-pill"></div>
+            <div class="card-label" style="margin-top:10px;">創辦人</div>
+            <div class="card-body" id="s-founder"></div>
+            <div class="card-label" style="margin-top:10px;">接班人／現任領導者</div>
+            <div class="card-body" id="s-second-gen"></div>
+          </div>
+          <div class="card">
+            <div class="card-label">接班背景與治理結構</div>
+            <div class="card-body" id="s-succession-note"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-label">子公司與關聯企業</div>
+          <div class="sub-list" id="s-subsidiaries"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+function toggleDir(el) {
+  el.closest('.dir-item').classList.toggle('open');
+}
+
+async function run() {
+  const gradeMap = { 'A': 'grade-A', 'B+': 'grade-Bp', 'B': 'grade-B', 'B-': 'grade-Bm', 'C': 'grade-C', 'D': 'grade-D' };
+  const name = document.getElementById('inp-name').value.trim();
+  const code = document.getElementById('inp-code').value.trim();
+  const extra = document.getElementById('inp-extra').value.trim();
+
+  if (!name || !code) { alert('請輸入公司名稱與股票代號'); return; }
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  document.getElementById('err-box').classList.remove('on');
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('result-state').classList.remove('on');
+  document.getElementById('loading-name').textContent = name;
+  document.getElementById('loading-state').classList.add('on');
+
+  const setMsg = t => document.getElementById('loading-msg').textContent = t;
+
+  const system = `你是一位頂尖的媒體策略顧問，專門協助 TVBS 媒體集團 approach 科技公司進行品牌合作。
+
+核心姿態：Strategist 角度，永遠正面框架。
+- 不評判，只看見價值與可能性
+- 說「更多人」而非「普通人」
+- Follow their language：用公司自己的關鍵詞
+- 目標是讓對方想聊，而不是被推銷
+
+請用繁體中文輸出純 JSON，不含任何其他文字或 markdown。`;
+
+  const prompt = `針對以下公司進行完整媒體研究與進攻策略分析：
+
+公司名稱：${name}
+股票代號：${code}${extra ? '\n補充說明：' + extra : ''}
+
+請搜尋天下雜誌、商業周刊、今周刊報導、公司官網品牌語言、最新業務策略、董事長媒體態度。
+
+輸出 JSON 格式（只輸出 JSON，不要任何其他文字）：
+{
+  "research": {
+    "media_coverage": "媒體曝光紀錄：具體媒體名稱、報導主題、曝光頻率",
+    "ceo_attitude": "老闆媒體態度：主動型/選擇型/低調型 + 具體依據",
+    "brand_language": "品牌語言與核心策略：用官網關鍵詞描述",
+    "current_status": "公司現況：最重要轉型方向、市場定位、近期重大動作"
+  },
+  "pitch": {
+    "vision": "正面有洞察地描述這家公司的價值，2-3句話",
+    "directions": [
+      { "title": "方向一標題", "body": "為什麼重要、為什麼現在、能創造什麼影響力" },
+      { "title": "方向二標題", "body": "內容" },
+      { "title": "方向三標題", "body": "內容" }
+    ],
+    "hook": "開啟對話的一句話：讓對方想聊的觀察，不是提案，不評判"
+  }
+}`;
+
+  try {
+    setMsg('正在搜集媒體資料...');
+
+    const r1 = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        system: '你是 TVBS 媒體集團的媒體策略顧問。請用繁體中文回答，仔細搜尋後整理資料。',
+        messages: [{ role: 'user', content: `請搜尋以下公司的資料：公司名稱 ${name}（股票代號 ${code}）${extra ? '，補充：' + extra : ''}。請搜尋：1.天下雜誌商業周刊今周刊對此公司的報導 2.公司官網品牌語言使命願景 3.最新業務策略市場動態 4.董事長媒體曝光風格 5.公司創辦人是誰、現任董事長與創辦人的關係（是否為創辦人後代）、家族成員在公司的角色與職位、接班是否已完成 6.旗下所有子公司、轉投資公司與關聯企業名稱及業務。搜尋完後請整理摘要。` }]
+      })
+    });
+
+    setMsg('正在分析策略...');
+    const d1 = await r1.json();
+    if (d1.error) throw new Error(d1.error.message);
+
+    const summary = (d1.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+
+    const r2 = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 4000,
+        system: '你是 TVBS 媒體集團的媒體策略顧問。Strategist 角度，正面框架，不評判。說「更多人」不說「普通人」。只輸出 JSON，不要任何其他文字。',
+        messages: [{
+          role: 'user',
+          content: `根據以下關於 ${name} 的資料，輸出 JSON。
+
+【重要規則】
+1. 董事長/執行長姓名必須從資料中找到明確來源才能填入，若不確定請寫「待確認」，絕對不能猜測或填錯人名
+2. 三個進攻方向必須全部從對方（${name}）的商業利益出發——每個方向回答的問題是「這件事對這家公司和領導者有什麼具體價值」，不能出現 TVBS 自己的需求或利益
+3. 不說公司「老」、「傳統」、「需要改變」等負面框架，只說他們做的事有多重要、值得被更多人看見
+4. hook 是一個讓對方想聊的問題或觀察，站在對方角度，不是推銷
+6. succession 接班資訊必須有明確來源才填入，不確定的欄位請寫「待確認」；子公司清單盡量完整，每家說明主要業務
+7. 特別注意：現任董事長本人可能就是二代，要查創辦人是誰、現任董事長與創辦人的血緣或家族關係，不能只搜尋「誰是下一任接班人」
+5. approach 評級必須從兩個維度交叉判斷，不能只看公司知名度：
+
+維度一【媒體開放度】：老闆是否願意主動接受媒體、有話想說
+- 高：主動接受深度專訪、有投書、有個人品牌經營意圖
+- 中：選擇性接受、議題導向、只接財經媒體
+- 低：幾乎不接受採訪、靠法說會發言、官方口徑一律不評論
+
+維度二【對 TVBS 的實際需求】：這家公司現在是否真的需要 TVBS 這類大眾媒體
+- 高需求：正在做品牌轉型、需要建立大眾認知、有人才招募壓力、新業務需要說故事
+- 低需求：已是全球頂級品牌不缺曝光、純 B2B 不需要大眾媒體、媒體主動追著報導
+
+評級（六級制，請嚴格依據以下標準判斷，不要都給 B）：
+
+- A  = 老闆主動接受多元媒體採訪 + 公司正在轉型或上市或新業務，品牌需求非常急迫，現在是最好的時機
+- B+ = 老闆願意接受深度專訪（有具體紀錄）+ 公司正處於品牌轉型關鍵期或股價高位需要說故事，兩個條件都滿足。例如：正在從傳統產業往AI或永續轉型、剛完成重大併購、接班完成需要重塑形象
+- B  = 老闆選擇性接受媒體 + 公司有品牌需求但不急迫，或其中一個條件強但另一個弱
+- B- = 老闆偏低調或只接財經媒體 + 公司品牌需求不明確，代工或純B2B性質為主
+- C  = 老闆幾乎不接受一般媒體 + 公司不太需要大眾媒體曝光
+- D  = 老闆不接受媒體且公司完全不需要主動找媒體（如台積電：全球媒體主動追，自己法說會就夠了）
+
+判斷時請明確說出是哪兩個維度的交叉，不要模糊帶過。
+
+注意：公司越有名不代表評級越高，反而可能越低，因為他們越不需要主動找媒體合作
+
+資料：
+${summary}
+
+只輸出 JSON，從 { 開始，不要任何其他文字：
+{"research":{"media_coverage":"媒體曝光紀錄（具體媒體名稱、報導主題）","ceo_attitude":"老闆媒體態度：主動型/選擇型/低調型，只用資料中確認的姓名，不確定寫待確認","brand_language":"品牌語言與核心策略（用官網關鍵詞）","current_status":"公司現況與重要轉型方向"},"approach":{"grade":"A、B+、B、B-、C、D 其中一個，細分如下：A=強烈建議立即進攻；B+=條件很好值得積極推進；B=有潛力但需找對角度；B-=可以嘗試但難度不小；C=成功率偏低；D=不建議投入資源","reason":"50字內說明評級理由，從老闆媒體開放度、公司品牌需求急迫性、TVBS契合度三個角度綜合判斷","timing":"現在進場的時機評估，例如：股價高點、轉型期、新產品發布等"},"succession":{"status":"接班狀況：已完成/進行中/尚未啟動/不明","founder":"創辦人姓名","second_gen":"現任董事長或負責人是否為創辦人後代，說明關係與姓名；若已完成接班請說明何時接班；若為專業經理人請說明","subsidiaries":"主要子公司與關聯企業清單，每項說明業務性質","succession_note":"家族持股結構、接班背景與治理模式簡述"},"pitch":{"vision":"正面有洞察地描述這家公司的價值，2-3句話，用他們自己的語言","directions":[{"title":"方向一標題——對方的利益角度","body":"這件事對這家公司有什麼具體商業價值，為什麼現在是對的時機，TVBS能幫他們創造什麼影響力"},{"title":"方向二標題","body":"同上邏輯"},{"title":"方向三標題","body":"同上邏輯"}],"hook":"一句讓對方想聊的問題或觀察，站在對方角度，不是推銷 TVBS"}}`
+        }]
+      })
+    });
+
+    setMsg('整理完成...');
+    const d2 = await r2.json();
+    if (d2.error) throw new Error(d2.error.message);
+
+    const raw = (d2.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('找不到 JSON 結構，請重試');
+
+    let d;
+    try { d = JSON.parse(m[0]); }
+    catch(e) { throw new Error('JSON parse 失敗，請重試'); }
+
+    document.getElementById('r-media').textContent = d.research.media_coverage;
+    document.getElementById('r-ceo').textContent = d.research.ceo_attitude;
+    document.getElementById('r-brand').textContent = d.research.brand_language;
+    document.getElementById('r-status').textContent = d.research.current_status;
+    document.getElementById('s-vision').textContent = d.pitch.vision;
+    document.getElementById('s-hook').textContent = d.pitch.hook;
+
+    const dirs = document.getElementById('s-dirs');
+    dirs.innerHTML = '';
+    d.pitch.directions.forEach((dir, i) => {
+      const el = document.createElement('div');
+      el.className = 'dir-item' + (i === 0 ? ' open' : '');
+      el.innerHTML = `<div class="dir-header" onclick="toggleDir(this)"><span class="dir-num">${String(i+1).padStart(2,'0')}</span><span class="dir-title">${dir.title}</span><span class="dir-arrow">›</span></div><div class="dir-body">${dir.body}</div>`;
+      dirs.appendChild(el);
+    });
+
+    const grade = d.approach?.grade || '?';
+    const gradeClass = gradeMap[grade] || 'grade-C';
+    document.getElementById('approach-badge').className = 'grade-badge ' + gradeClass;
+    document.getElementById('approach-badge').textContent = grade;
+    document.getElementById('approach-reason').textContent = d.approach?.reason || '';
+    document.getElementById('approach-timing').textContent = d.approach?.timing || '';
+
+    const suc = d.succession || {};
+    const statusMap = { '已完成': 'pill-done', '進行中': 'pill-ongoing', '尚未啟動': 'pill-pending' };
+    const pillClass = statusMap[suc.status] || 'pill-unknown';
+    document.getElementById('s-founder').textContent = suc.founder || '待確認';
+    document.getElementById('s-status-pill').innerHTML = `<span class="status-pill ${pillClass}">${suc.status || '不明'}</span>`;
+    document.getElementById('s-second-gen').textContent = suc.second_gen || '待確認';
+    document.getElementById('s-succession-note').textContent = suc.succession_note || '待確認';
+    document.getElementById('s-subsidiaries').textContent = suc.subsidiaries || '待確認';
+
+    document.getElementById('res-name').textContent = name;
+    document.getElementById('res-code').textContent = code;
+    document.getElementById('res-ts').textContent = new Date().toLocaleString('zh-TW', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' });
+
+    document.getElementById('loading-state').classList.remove('on');
+    document.getElementById('result-state').classList.add('on');
+    document.querySelector('.tab-btn').click();
+
+  } catch(e) {
+    document.getElementById('loading-state').classList.remove('on');
+    document.getElementById('empty-state').style.display = 'flex';
+    const err = document.getElementById('err-box');
+    err.textContent = '錯誤：' + e.message;
+    err.classList.add('on');
+  }
+
+  btn.disabled = false;
+}
+
+function downloadPDF() {
+  const name = document.getElementById('res-name').textContent || 'report';
+  const code = document.getElementById('res-code').textContent || '';
+  const ts = document.getElementById('res-ts').textContent || '';
+
+  const grade = document.getElementById('approach-badge').textContent;
+  const reason = document.getElementById('approach-reason').textContent;
+  const timing = document.getElementById('approach-timing').textContent;
+
+  const media = document.getElementById('r-media').textContent;
+  const ceo = document.getElementById('r-ceo').textContent;
+  const brand = document.getElementById('r-brand').textContent;
+  const status = document.getElementById('r-status').textContent;
+
+  const vision = document.getElementById('s-vision').textContent;
+  const hook = document.getElementById('s-hook').textContent;
+
+  const dirs = [];
+  document.querySelectorAll('.dir-item').forEach((el, i) => {
+    const t = el.querySelector('.dir-title')?.textContent || '';
+    const b = el.querySelector('.dir-body')?.textContent || '';
+    dirs.push({ title: t, body: b });
+  });
+
+  const founder = document.getElementById('s-founder')?.textContent || '';
+  const secondGen = document.getElementById('s-second-gen')?.textContent || '';
+  const succNote = document.getElementById('s-succession-note')?.textContent || '';
+  const subs = document.getElementById('s-subsidiaries')?.textContent || '';
+  const succStatus = document.getElementById('s-status-pill')?.textContent || '';
+
+  const dirsHTML = dirs.map((d, i) => `
+    <div style="margin-bottom:16px; padding:14px 16px; background:#f9f8f5; border-radius:8px;">
+      <div style="font-size:11px;color:#999;margin-bottom:4px;">方向 ${String(i+1).padStart(2,'0')}</div>
+      <div style="font-size:14px;font-weight:600;color:#1a1916;margin-bottom:8px;">${d.title}</div>
+      <div style="font-size:13px;color:#6b6860;line-height:1.8;white-space:pre-wrap;">${d.body}</div>
+    </div>`).join('');
+
+  const gradeColors = { 'A':'#1B5E36','B+':'#1A4480','B':'#1A4480','B-':'#3A5A8A','C':'#7A4F00','D':'#501313' };
+  const gradeBg = { 'A':'#E6F4EC','B+':'#D6EAF8','B':'#E8F0FC','B-':'#EAF0FB','C':'#FDF3E0','D':'#FCEBEB' };
+  const gradeColor = gradeColors[grade] || '#333';
+  const gradeBgColor = gradeBg[grade] || '#eee';
+
+  const pdfContent = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>${name} Pitch Research</title>
+<style>
+  body { font-family: -apple-system, 'PingFang TC', sans-serif; margin: 0; padding: 40px; color: #1a1916; line-height: 1.6; font-size: 14px; }
+  .header { border-bottom: 1px solid #e2e0da; padding-bottom: 20px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .logo { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #9e9b95; text-transform: uppercase; margin-bottom: 8px; }
+  .logo span { color: #1a1916; }
+  .company { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+  .code { font-size: 13px; color: #9e9b95; margin-left: 8px; }
+  .ts { font-size: 12px; color: #9e9b95; }
+  h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9e9b95; margin: 28px 0 12px; }
+  .card { background: #fff; border: 1px solid #e2e0da; border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .card-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #9e9b95; margin-bottom: 8px; }
+  .card-body { font-size: 13px; color: #1a1916; line-height: 1.8; white-space: pre-wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grade-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: #fff; border: 1px solid #e2e0da; border-radius: 10px; margin-bottom: 24px; }
+  .grade-badge { width: 56px; height: 56px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; background: ${gradeBgColor}; color: ${gradeColor}; flex-shrink: 0; }
+  .grade-info .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #9e9b95; margin-bottom: 4px; }
+  .grade-info .reason { font-size: 13px; color: #1a1916; margin-bottom: 4px; line-height: 1.6; }
+  .grade-info .timing { font-size: 12px; color: #6b6860; }
+  .vision { background: #f0eee8; border-radius: 10px; padding: 16px 20px; font-size: 14px; color: #6b6860; line-height: 1.8; font-style: italic; margin-bottom: 20px; }
+  .hook { font-size: 16px; font-weight: 500; color: #1a1916; line-height: 1.65; padding: 16px 20px; background: #fff; border: 1px solid #e2e0da; border-left: 3px solid #1a1916; border-radius: 0 10px 10px 0; margin-top: 20px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 100px; background: #e6f4ec; color: #1b5e36; margin-bottom: 8px; }
+  @media print { body { padding: 20px; } }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="logo"><span>TVBS</span> Pitch Research</div>
+      <div class="company">${name}<span class="code">${code}</span></div>
+    </div>
+    <div class="ts">${ts}</div>
+  </div>
+
+  <h2>進攻評估</h2>
+  <div class="grade-row">
+    <div class="grade-badge">${grade}</div>
+    <div class="grade-info">
+      <div class="label">建議</div>
+      <div class="reason">${reason}</div>
+      <div class="timing">${timing}</div>
+    </div>
+  </div>
+
+  <h2>媒體研究</h2>
+  <div class="grid2">
+    <div class="card"><div class="card-label">媒體曝光紀錄</div><div class="card-body">${media}</div></div>
+    <div class="card"><div class="card-label">老闆媒體態度</div><div class="card-body">${ceo}</div></div>
+  </div>
+  <div class="card"><div class="card-label">品牌語言與核心策略</div><div class="card-body">${brand}</div></div>
+  <div class="card"><div class="card-label">公司現況</div><div class="card-body">${status}</div></div>
+
+  <h2>進攻策略</h2>
+  <div class="vision">${vision}</div>
+  ${dirsHTML}
+  <div class="hook">${hook}</div>
+
+  <h2>接班與子公司</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label">接班狀況</div>
+      <div class="pill">${succStatus}</div>
+      <div class="card-label" style="margin-top:8px;">創辦人</div>
+      <div class="card-body">${founder}</div>
+      <div class="card-label" style="margin-top:8px;">接班人／現任領導者</div>
+      <div class="card-body">${secondGen}</div>
+    </div>
+    <div class="card"><div class="card-label">接班背景與治理結構</div><div class="card-body">${succNote}</div></div>
+  </div>
+  <div class="card"><div class="card-label">子公司與關聯企業</div><div class="card-body">${subs}</div></div>
+</body>
+</html>`;
+
+  const blob = new Blob([pdfContent], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, '_blank');
+  if (win) {
+    win.onload = () => {
+      setTimeout(() => { win.print(); }, 500);
+    };
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+</script>
+<style>
+@media print {
+  .sidebar { display: none !important; }
+  .layout { grid-template-columns: 1fr !important; }
+  .tabs { display: none !important; }
+  .tab-panel { display: block !important; }
+  .run-btn, button { display: none !important; }
+  .dir-body { display: block !important; }
+  body { background: white !important; }
+  .main { padding: 1.5rem !important; }
+  .card { break-inside: avoid; }
+  .grade-bar { break-inside: avoid; }
+}
+</style>
+
+</body>
+</html>
